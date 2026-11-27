@@ -12,9 +12,9 @@ export default function GoalsScreen() {
   // Form state
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('Career');
-  const [deadline, setDeadline] = useState('September 15');
-  const [priority, setPriority] = useState<'High' | 'Medium' | 'Low'>('High');
+  const [category, setCategory] = useState('Personal');
+  const [deadline, setDeadline] = useState('');
+  const [priority, setPriority] = useState<'High' | 'Medium' | 'Low'>('Medium');
 
   const handleCreateGoal = () => {
     if (!title.trim()) return;
@@ -24,7 +24,7 @@ export default function GoalsScreen() {
       category,
       deadline,
       priority,
-      progress: 10,
+      progress: 0,
       status: 'active',
     });
     setTitle('');
@@ -117,6 +117,11 @@ export default function GoalsScreen() {
             </View>
           </GlassCard>
         ))}
+        {goals.length === 0 ? (
+          <GlassCard style={styles.goalCard}>
+            <Text style={styles.goalDesc}>No goals yet. Add a personal goal to shape your morning focus.</Text>
+          </GlassCard>
+        ) : null}
 
         {/* Modal for Creating Goal */}
         <Modal visible={modalVisible} transparent animationType="slide">
@@ -127,7 +132,7 @@ export default function GoalsScreen() {
               <Text style={styles.inputLabel}>Goal Title</Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g. Build UI/UX portfolio"
+                placeholder="Enter a goal title"
                 placeholderTextColor={colors.textMuted}
                 value={title}
                 onChangeText={setTitle}
@@ -146,7 +151,7 @@ export default function GoalsScreen() {
               <Text style={styles.inputLabel}>Target Deadline</Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g. September 15"
+                placeholder="Enter a deadline (optional)"
                 placeholderTextColor={colors.textMuted}
                 value={deadline}
                 onChangeText={setDeadline}

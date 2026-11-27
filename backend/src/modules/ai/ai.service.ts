@@ -36,7 +36,7 @@ export class AiService {
     const tasksList = context.tasks?.filter(t => !t.completed).map(t => `- [${t.priority}] ${t.title}`).join('\n') || 'No pending tasks';
     const memoryList = context.memories?.map(m => `- ${m.memoryKey}: ${m.memoryValue}`).join('\n') || 'No stored memories';
     const eventsList = context.calendarEvents?.map(e => `- ${e.startTime}: ${e.title}`).join('\n') || 'No events today';
-    const sleepInfo = context.sleep ? `${context.sleep.durationHours} hours (Quality: ${context.sleep.qualityPercentage}%)` : '7.4 hours';
+    const sleepInfo = context.sleep ? `${context.sleep.durationHours} hours (Quality: ${context.sleep.qualityPercentage}%)` : 'No sleep data available';
 
     return `You are "Aura", a warm, intelligent, calm, and motivating AI morning companion.
 Your user's name is ${context.name}.
@@ -72,7 +72,10 @@ BEHAVIOR RULES:
    */
   async generateMorningGreeting(context: UserContext): Promise<string> {
     const systemPrompt = this.buildSystemPrompt(context);
-    const userPrompt = `Generate a warm, concise morning wake-up greeting for ${context.name}. Mention their sleep (${context.sleep?.durationHours || 7.4}h) and gently ask how they are feeling today.`;
+    const sleepInstruction = context.sleep
+      ? `Mention their sleep (${context.sleep.durationHours}h) and gently ask how they are feeling today.`
+      : 'Do not assume sleep data; gently ask how they are feeling today.';
+    const userPrompt = `Generate a warm, concise morning greeting for ${context.name}. ${sleepInstruction}`;
 
     try {
       if (this.apiKey && this.apiKey !== 'your_gemini_api_key_here') {
@@ -88,8 +91,11 @@ BEHAVIOR RULES:
     }
 
     // Dynamic intelligent fallback matching prompt specifications
-    const mainGoal = context.goals?.[0]?.title || 'your UI/UX portfolio';
-    return `Good morning, ${context.name} ☀️ You got about ${context.sleep?.durationHours || 7.4} hours of sleep. You wanted to make progress on ${mainGoal} this week, so today could be a great day to continue that. How are you feeling this morning?`;
+    const sleepNote = context.sleep ? `You got about ${context.sleep.durationHours} hours of sleep.` : '';
+    const focusNote = context.goals?.[0]?.title
+      ? `Your current focus is ${context.goals[0].title}.`
+      : 'What would you like to focus on today?';
+    return `Good morning, ${context.name}. ${sleepNote} ${focusNote} How are you feeling this morning?`;
   }
 
   /**
@@ -114,11 +120,16 @@ BEHAVIOR RULES:
     // Smart context-aware fallback
     const msg = userMessage.toLowerCase();
     if (msg.includes('tired') || msg.includes('exhausted') || msg.includes('sleepy')) {
-      const topTask = context.tasks?.[0]?.title || 'finishing the homepage design';
-      return `That's completely okay. Let's keep things simple this morning. You have a key task today: ${topTask}. Would you like to tackle a small 15-minute step or take it slow first?`;
+      const topTask = context.tasks?.find(task => !task.completed)?.title;
+      return topTask
+        ? `That's completely okay. Let's keep things simple. Your next task is ${topTask}. Would you like to take a small step or take it slow first?`
+        : "That's completely okay. What is one small thing you would like to do today?";
     }
     if (msg.includes('great') || msg.includes('good') || msg.includes('ready') || msg.includes('excited')) {
-      return `Awesome energy! Let's build on that momentum. Your main focus today is ${context.goals?.[0]?.title || 'building your portfolio'}. I've set up your top priority task. Ready to make today count?`;
+      const goal = context.goals?.[0]?.title;
+      return goal
+        ? `Awesome energy! Let's build on that momentum. Your current focus is ${goal}. What small step would you like to take?`
+        : "Awesome energy! What would you like to focus on today?";
     }
     return `I hear you. Let's make today manageable and aligned with your goals. I'll summarize your morning focus so you can kick things off seamlessly whenever you're ready.`;
   }
@@ -133,22 +144,20 @@ BEHAVIOR RULES:
     motivation: string;
     aiSuggestion: string;
   }> {
-    const topGoal = context.goals?.[0]?.title || 'Finish UI/UX portfolio';
-    const pendingTasks = context.tasks?.slice(0, 3).map(t => t.title) || [
-      'Finish homepage design',
-      'Review research notes',
-      'Respond to project messages'
-    ];
+    const topGoal = context.goals?.[0]?.title || 'Choose a focus for today';
+    const pendingTasks = context.tasks?.filter(task => !task.completed).slice(0, 3).map(task => task.title) || [];
     const meeting = context.calendarEvents?.[0]?.title
       ? `Don't forget your ${context.calendarEvents[0].title} at ${context.calendarEvents[0].startTime}.`
-      : 'Don\'t forget your project review meeting at 2:00 PM.';
+      : 'No calendar events are available.';
 
     return {
-      focus: `${topGoal} homepage`,
+      focus: topGoal,
       tasks: pendingTasks,
       reminder: meeting,
-      motivation: 'Small progress is still progress.',
-      aiSuggestion: 'Let\'s start with 30 minutes of focused work on your highest priority task.',
+      motivation: 'Choose one manageable next step.',
+      aiSuggestion: pendingTasks.length
+        ? `Start with ${pendingTasks[0]}.`
+        : 'Add a task to get a personalized suggestion.',
     };
   }
 }

@@ -11,16 +11,16 @@ export class SleepRecord {
   @Column({ type: 'date' })
   date: string;
 
-  @Column({ type: 'float', default: 7.4 })
+  @Column({ type: 'float' })
   durationHours: number;
 
-  @Column({ type: 'int', default: 82 })
+  @Column({ type: 'int' })
   qualityPercentage: number;
 
-  @Column({ type: 'float', default: 2.1 })
+  @Column({ type: 'float' })
   deepSleepHours: number;
 
-  @Column({ type: 'float', default: 5.3 })
+  @Column({ type: 'float' })
   lightSleepHours: number;
 
   @CreateDateColumn()

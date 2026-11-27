@@ -2,7 +2,7 @@
 
 Aura is a modern, mobile-first AI-powered personal morning companion app built with **Expo (React Native + TypeScript + Expo Router)** and a **NestJS + PostgreSQL + Google Gemini AI** backend API.
 
-Instead of acting as a basic alarm clock, Aura wakes the user with gentle audio transitions and engages in a short, natural voice conversation (Wake → Listen → Talk → Personalize → Motivate → Plan → Act) aligned with their goals, tasks, routines, mood, and sleep data.
+Aura helps each person plan their morning around their own goals, tasks, routines, and preferences. Personal data is stored locally on the device; this version does not provide accounts or cloud sync.
 
 ---
 
@@ -13,9 +13,9 @@ Instead of acting as a basic alarm clock, Aura wakes the user with gentle audio 
    - Interactive voice states: Idle (breathing glow), Listening (`● ● ●`), Thinking (pulsing aura), Speaking (soft expanding waveform).
    - Powered by Google Gemini AI with intelligent local fallback engine.
 
-2. **Smart Wake-Up Experience**:
-   - Dedicated alarm trigger screen with gentle wake sounds.
-   - Mood quick-select buttons ("I'm great", "I'm okay", "I'm tired", "I'm stressed") or direct voice answer.
+2. **Morning Companion Experience**:
+   - Dedicated wake-up and companion screens.
+   - Mood quick-select buttons ("I'm great", "I'm okay", "I'm tired", "I'm stressed") or text input.
 
 3. **Personal Memory System**:
    - Stores non-sensitive user facts (goals, targets, preferences, favorite quotes).
@@ -26,9 +26,9 @@ Instead of acting as a basic alarm clock, Aura wakes the user with gentle audio 
    - **Tasks**: Priority matrix, categorization, due dates, completion check-offs.
    - **Morning Routine**: Guided stepper (stretch, drink water, AI voice briefing, focus review, 30-min deep work block).
 
-5. **Health & Calendar Integrations**:
-   - Mock Sleep Provider (7.4h sleep, 82% quality, deep vs. light sleep ratio).
-   - Mock Calendar Provider (Team sync meeting, project review).
+5. **Insights**:
+   - Personal mood history and customizable morning routine steps.
+   - Sleep and calendar sections show empty states until integrations are configured.
 
 6. **Luxury Dark Glassmorphism UI**:
    - Dark theme (`#0B0F19`), HSL accents (`#00F2FE`, `#4FACFE`, `#764BA2`), 60fps Reanimated AI visualizer orb, bottom tab bar navigation.
@@ -57,7 +57,7 @@ alarm/
 │   ├── src/
 │   │   ├── components/            # Reusable UI components (AiOrb, GlassCard, etc.)
 │   │   ├── context/               # Global AppContext state
-│   │   ├── services/              # ApiClient, VoiceEngine (STT/TTS), demoData
+│   │   ├── services/              # ApiClient, VoiceEngine (STT/TTS), initialData
 │   │   └── theme/                 # HSL dark theme colors & typography
 │   └── package.json
 │
@@ -130,19 +130,13 @@ npm run start:dev
    ```env
    GEMINI_API_KEY=your_actual_gemini_api_key_here
    PORT=3000
-   DEMO_MODE=true
    ```
 3. Restart the NestJS server. If `GEMINI_API_KEY` is omitted or offline, Aura automatically uses its local AI engine without failing.
 
 ---
 
-## Standalone Demo Dataset
+## Personal data
 
-The application includes sample data for user **Betelhem**:
-- **Goals**: "Build my UI/UX portfolio" (65%), "Learn DHIS2 development" (40%), "Improve morning productivity" (80%).
-- **Tasks**: "Finish homepage design", "Study DHIS2 Tracker API", "Review research notes".
-- **Alarms**: 07:00 AM Weekdays (AI Morning Companion ON).
-- **Sleep**: 7h 24m (82% quality score).
-- **Streak**: 8 consecutive days.
+New installs begin with onboarding and no prefilled profile, goals, tasks, alarms, mood history, sleep records, or calendar events. Each person's data stays on their device and is not synchronized to other devices.
 
-Press **"Reload Sample Demo Data"** in Settings anytime to reset state.
+Use **Clear Local Data** in Settings to erase the local profile and start onboarding again. AI responses use the local fallback unless an HTTPS backend URL is configured; Gemini credentials must remain on the backend.

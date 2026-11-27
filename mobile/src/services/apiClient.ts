@@ -1,5 +1,4 @@
-import { UserProfile, Goal, Task, Memory, MoodType, DailyBriefing } from '../types';
-import { initialProfile, initialGoals, initialTasks, initialMemories, mockSleepData, mockCalendarEvents } from './demoData';
+import { UserProfile, Goal, Task, SleepData } from '../types';
 import Constants from 'expo-constants';
 
 const apiUrl = Constants.expoConfig?.extra?.apiUrl;
@@ -25,7 +24,7 @@ export class ApiClient {
   /**
    * Fetch morning greeting from NestJS backend AI service (or dynamic local fallback)
    */
-  static async getMorningGreeting(profile: UserProfile, goals: Goal[], tasks: Task[], sleep = mockSleepData): Promise<string> {
+  static async getMorningGreeting(profile: UserProfile, goals: Goal[], tasks: Task[], sleep?: SleepData): Promise<string> {
     const backendUrl = getBackendUrl();
     if (backendUrl) {
       try {
@@ -40,8 +39,7 @@ export class ApiClient {
               streakDays: profile.streakDays,
               goals: goals.map(g => ({ title: g.title, category: g.category, progress: g.progress })),
               tasks: tasks.map(t => ({ title: t.title, priority: t.priority, completed: t.completed })),
-              sleep: { durationHours: sleep.durationHours, qualityPercentage: sleep.qualityPercentage },
-              calendarEvents: mockCalendarEvents.map(e => ({ title: e.title, startTime: e.startTime })),
+              sleep: sleep ? { durationHours: sleep.durationHours, qualityPercentage: sleep.qualityPercentage } : undefined,
             },
           }),
         });
@@ -57,8 +55,13 @@ export class ApiClient {
       }
     }
 
-    const mainGoal = goals[0]?.title || 'your UI/UX portfolio';
-    return `Good morning, ${profile.name} ☀️ You got about ${sleep.durationHours} hours of sleep. You wanted to make progress on ${mainGoal} this week, so today could be a great day to continue that. How are you feeling this morning?`;
+    const sleepNote = sleep
+      ? `You got about ${sleep.durationHours} hours of sleep.`
+      : 'I do not have sleep information yet.';
+    const focusNote = goals[0]
+      ? `Your current focus is ${goals[0].title}.`
+      : 'Add a goal or task if you would like help planning your day.';
+    return `Good morning, ${profile.name}. ${sleepNote} ${focusNote} How are you feeling this morning?`;
   }
 
   /**
@@ -102,18 +105,28 @@ export class ApiClient {
 
     const msg = message.toLowerCase();
     if (msg.includes('tired') || msg.includes('exhausted') || msg.includes('sleepy')) {
-      const topTask = tasks.find(t => !t.completed)?.title || 'finishing the homepage design';
-      return `That's completely okay. Let's keep things simple this morning. You have two important tasks today. The highest priority is ${topTask}. Would you like to start with that one or take a gentle warm up first?`;
+      const topTask = tasks.find(t => !t.completed)?.title;
+      return topTask
+        ? `That's completely okay. Let's keep things simple. Your next task is ${topTask}. Would you like to start with that or take a gentle warm up first?`
+        : "That's completely okay. Let's keep things simple. What is one small thing you would like to do today?";
     }
 
     if (msg.includes('great') || msg.includes('good') || msg.includes('ready') || msg.includes('excited')) {
-      return `Love that energy! Your top target today is ${goals[0]?.title || 'your portfolio'}. I've lined up your highest impact task. Let's make today count!`;
+      return goals[0]
+        ? `Love that energy! Your current goal is ${goals[0].title}. What small step would you like to take today?`
+        : "Love that energy! What would you like to focus on today?";
     }
 
     if (msg.includes('stress') || msg.includes('overwhelmed') || msg.includes('busy')) {
-      return `Breathe deeply. You don't need to finish everything today. Just focusing on 30 minutes of ${tasks[0]?.title || 'your key project'} is a huge win. Shall we lock that in?`;
+      const nextTask = tasks.find(t => !t.completed)?.title;
+      return nextTask
+        ? `Breathe deeply. You don't need to finish everything today. You could start with ${nextTask}.`
+        : "Breathe deeply. You don't need to finish everything today. What is one manageable next step?";
     }
 
-    return `I hear you. Let's align your morning focus to keep things calm and productive. Your priority today is ${tasks[0]?.title || 'finishing the homepage design'}. Ready whenever you are.`;
+    const nextTask = tasks.find(t => !t.completed)?.title;
+    return nextTask
+      ? `I hear you. Let's keep your morning calm and productive. Your next task is ${nextTask}.`
+      : "I hear you. Tell me what you would like to focus on, and we can make a manageable plan.";
   }
 }

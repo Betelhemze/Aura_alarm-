@@ -39,19 +39,26 @@ export default function RoutineModal() {
         </View>
 
         {/* Active Step Hero Card */}
-        <GlassCard glow style={styles.activeStepCard}>
-          <Text style={styles.stepBadge}>CURRENT STEP {activeStepIdx + 1} OF {routineSteps.length}</Text>
-          <Text style={styles.stepTitle}>{currentStep.title}</Text>
-          <Text style={styles.stepSub}>Est. time: +{currentStep.timeOffsetMinutes} minutes after wake up</Text>
+        {currentStep ? (
+          <GlassCard glow style={styles.activeStepCard}>
+            <Text style={styles.stepBadge}>CURRENT STEP {activeStepIdx + 1} OF {routineSteps.length}</Text>
+            <Text style={styles.stepTitle}>{currentStep.title}</Text>
+            <Text style={styles.stepSub}>Est. time: +{currentStep.timeOffsetMinutes} minutes after wake up</Text>
 
-          <TouchableOpacity
-            style={styles.completeBtn}
-            onPress={handleCompleteActiveStep}
-          >
-            <CheckCircle2 color="#0B0F19" size={20} />
-            <Text style={styles.completeBtnText}>Mark Step Done</Text>
-          </TouchableOpacity>
-        </GlassCard>
+            <TouchableOpacity
+              style={styles.completeBtn}
+              onPress={handleCompleteActiveStep}
+            >
+              <CheckCircle2 color="#0B0F19" size={20} />
+              <Text style={styles.completeBtnText}>Mark Step Done</Text>
+            </TouchableOpacity>
+          </GlassCard>
+        ) : (
+          <GlassCard style={styles.activeStepCard}>
+            <Text style={styles.stepTitle}>Your routine is empty</Text>
+            <Text style={styles.stepSub}>Add personal routine steps from Insights to use guided mode.</Text>
+          </GlassCard>
+        )}
 
         {/* All Routine Steps */}
         <Text style={styles.sectionTitle}>Full Routine Outline</Text>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Flame, Bell, Sparkles, Sun, Moon, Calendar, Zap, CheckCircle2, ChevronRight } from 'lucide-react-native';
+import { Flame, Bell, Sparkles, Sun, Calendar, Zap, CheckCircle2 } from 'lucide-react-native';
 import { useApp } from '../../src/context/AppContext';
 import { GlassCard } from '../../src/components/GlassCard';
 import { AiOrb } from '../../src/components/AiOrb';
@@ -24,11 +24,7 @@ export default function HomeScreen() {
   } = useApp();
 
   const [greetingTime, setGreetingTime] = useState('Good morning');
-  const [briefing, setBriefing] = useState({
-    focus: goals[0]?.title || 'Finish UI/UX portfolio homepage',
-    motivation: 'Small progress is still progress.',
-    aiSuggestion: 'Let\'s start with 30 minutes of focused work on your highest priority task.',
-  });
+  const [morningGreeting, setMorningGreeting] = useState('Add a goal or task to get a personalized morning greeting.');
 
   useEffect(() => {
     const hour = new Date().getHours();
@@ -38,8 +34,8 @@ export default function HomeScreen() {
 
     (async () => {
       try {
-        const res = await ApiClient.getMorningGreeting(profile, goals, tasks, sleepData);
-        // set dynamic briefing fallback if needed
+        const greeting = await ApiClient.getMorningGreeting(profile, goals, tasks, sleepData || undefined);
+        setMorningGreeting(greeting);
       } catch (e) {
         // quiet fallback
       }
@@ -66,14 +62,6 @@ export default function HomeScreen() {
               <Text style={styles.streakText}>{profile.streakDays}d</Text>
             </View>
 
-            {/* Test Alarm Simulation Button */}
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={styles.testAlarmBtn}
-              onPress={() => router.push('/(modals)/wakeup')}
-            >
-              <Bell color={colors.accentCyan} size={18} />
-            </TouchableOpacity>
           </View>
         </View>
 
@@ -84,7 +72,9 @@ export default function HomeScreen() {
               <Sparkles color={colors.accentCyan} size={14} />
               <Text style={styles.aiTagText}>AI MORNING COMPANION</Text>
             </View>
-            <Text style={styles.sleepBadge}>Sleep: {sleepData.durationHours}h ({sleepData.qualityPercentage}%)</Text>
+            <Text style={styles.sleepBadge}>
+              {sleepData ? `Sleep: ${sleepData.durationHours}h (${sleepData.qualityPercentage}%)` : 'Sleep: No data available'}
+            </Text>
           </View>
 
           <View style={styles.orbContainer}>
@@ -129,8 +119,8 @@ export default function HomeScreen() {
               <Bell color={colors.accentBlue} size={18} />
               <Text style={styles.metricTitle}>Next Alarm</Text>
             </View>
-            <Text style={styles.metricValue}>{nextAlarm?.time || '07:00 AM'}</Text>
-            <Text style={styles.metricSub}>{nextAlarm?.days.join(', ') || 'Weekdays'}</Text>
+            <Text style={styles.metricValue}>{nextAlarm?.time || 'No alarm set'}</Text>
+            <Text style={styles.metricSub}>{nextAlarm?.days.join(', ') || 'No alarm configured'}</Text>
           </GlassCard>
         </View>
 
@@ -141,21 +131,23 @@ export default function HomeScreen() {
               <Sun color={colors.accentGold} size={20} />
               <Text style={styles.sectionTitle}>Today's Focus</Text>
             </View>
-            <Text style={styles.priorityBadge}>High Priority</Text>
+            {goals[0] ? <Text style={styles.priorityBadge}>{goals[0].priority} Priority</Text> : null}
           </View>
 
-          <Text style={styles.focusText}>{goals[0]?.title || 'Finish UI/UX Portfolio'}</Text>
-          <Text style={styles.focusSub}>Target task: Finish homepage design before 11:00 AM</Text>
+          <Text style={styles.focusText}>{goals[0]?.title || 'Set your first goal'}</Text>
+          <Text style={styles.focusSub}>
+            {goals[0] ? 'Choose a small next step to make progress.' : 'Add a personal goal to set your morning focus.'}
+          </Text>
 
           <View style={styles.divider} />
 
           <View style={styles.aiSuggestionBox}>
             <Sparkles color={colors.accentCyan} size={16} />
-            <Text style={styles.aiSuggestionText}>{briefing.aiSuggestion}</Text>
+            <Text style={styles.aiSuggestionText}>{morningGreeting}</Text>
           </View>
 
           <View style={styles.quoteBox}>
-            <Text style={styles.quoteText}>"{briefing.motivation}"</Text>
+            <Text style={styles.quoteText}>Start with one small step.</Text>
           </View>
         </GlassCard>
 
@@ -194,6 +186,9 @@ export default function HomeScreen() {
               </View>
             </View>
           ))}
+          {calendarEvents.length === 0 ? (
+            <Text style={styles.eventTitle}>No calendar events available.</Text>
+          ) : null}
         </GlassCard>
       </ScrollView>
     </SafeAreaView>
@@ -247,16 +242,6 @@ const styles = StyleSheet.create({
     color: colors.accentGold,
     fontSize: 13,
     fontWeight: '700',
-  },
-  testAlarmBtn: {
-    backgroundColor: colors.surface,
-    borderColor: colors.surfaceBorder,
-    borderWidth: 1,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   companionCard: {
     alignItems: 'center',

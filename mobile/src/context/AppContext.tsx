@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UserProfile, Goal, Task, Alarm, Memory, RoutineStep, MoodRecord, SleepData, CalendarEvent, MoodType, AIState, DailyBriefing } from '../types';
-import { initialProfile, initialGoals, initialTasks, initialAlarms, initialMemories, initialRoutineSteps, initialMoodHistory, mockSleepData, mockCalendarEvents } from '../services/demoData';
+import { initialProfile, initialGoals, initialTasks, initialAlarms, initialMemories, initialRoutineSteps, initialMoodHistory, initialCalendarEvents } from '../services/initialData';
 
 import { setGlobalTheme, getThemeColors } from '../theme/colors';
 
@@ -13,9 +13,10 @@ interface AppContextType {
   memories: Memory[];
   routineSteps: RoutineStep[];
   moodHistory: MoodRecord[];
-  sleepData: SleepData;
+  sleepData: SleepData | null;
   calendarEvents: CalendarEvent[];
   currentMood: MoodType | null;
+  isHydrated: boolean;
   aiState: AIState;
   activeAlarmTriggered: boolean;
   themeMode: 'dark' | 'light';
@@ -41,11 +42,13 @@ interface AppContextType {
   deleteMemory: (id: string) => void;
 
   toggleRoutineStep: (id: string) => void;
+  addRoutineStep: (step: Omit<RoutineStep, 'id'>) => void;
+  deleteRoutineStep: (id: string) => void;
   recordMood: (mood: MoodType, note?: string) => void;
   
   setAiState: (state: AIState) => void;
   triggerAlarmModal: (triggered: boolean) => void;
-  resetToDemoData: () => void;
+  resetUserData: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -58,9 +61,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [memories, setMemories] = useState<Memory[]>(initialMemories);
   const [routineSteps, setRoutineSteps] = useState<RoutineStep[]>(initialRoutineSteps);
   const [moodHistory, setMoodHistory] = useState<MoodRecord[]>(initialMoodHistory);
-  const [sleepData] = useState<SleepData>(mockSleepData);
-  const [calendarEvents] = useState<CalendarEvent[]>(mockCalendarEvents);
-  const [currentMood, setCurrentMood] = useState<MoodType | null>('Good');
+  const [sleepData] = useState<SleepData | null>(null);
+  const [calendarEvents] = useState<CalendarEvent[]>(initialCalendarEvents);
+  const [currentMood, setCurrentMood] = useState<MoodType | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
   const [aiState, setAiState] = useState<AIState>('idle');
   const [activeAlarmTriggered, setActiveAlarmTriggered] = useState<boolean>(false);
 
@@ -74,6 +78,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Load state from local storage on launch
   useEffect(() => {
+    let active = true;
     (async () => {
       try {
         const savedProfile = await AsyncStorage.getItem('@aura_profile');
@@ -99,8 +104,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (savedCurrentMood) setCurrentMood(JSON.parse(savedCurrentMood));
       } catch (e) {
         console.warn('Failed to load state from AsyncStorage', e);
+      } finally {
+        if (active) setIsHydrated(true);
       }
     })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const saveState = async (key: string, value: any) => {
@@ -212,6 +222,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveState('@aura_routine_steps', next);
   };
 
+  const addRoutineStep = (step: Omit<RoutineStep, 'id'>) => {
+    const item: RoutineStep = { ...step, id: `r-${Date.now()}` };
+    const next = [...routineSteps, item].sort((a, b) => a.stepOrder - b.stepOrder);
+    setRoutineSteps(next);
+    saveState('@aura_routine_steps', next);
+  };
+
+  const deleteRoutineStep = (id: string) => {
+    const next = routineSteps
+      .filter(step => step.id !== id)
+      .map((step, index) => ({ ...step, stepOrder: index + 1 }));
+    setRoutineSteps(next);
+    saveState('@aura_routine_steps', next);
+  };
+
   const recordMood = (mood: MoodType, note?: string) => {
     setCurrentMood(mood);
     const item: MoodRecord = {
@@ -226,7 +251,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     saveState('@aura_mood_history', nextHistory);
   };
 
-  const resetToDemoData = () => {
+  const resetUserData = () => {
     setProfile(initialProfile);
     setGoals(initialGoals);
     setTasks(initialTasks);
@@ -234,15 +259,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setMemories(initialMemories);
     setRoutineSteps(initialRoutineSteps);
     setMoodHistory(initialMoodHistory);
-    setCurrentMood('Good');
-    saveState('@aura_profile', initialProfile);
-    saveState('@aura_goals', initialGoals);
-    saveState('@aura_tasks', initialTasks);
-    saveState('@aura_alarms', initialAlarms);
-    saveState('@aura_memories', initialMemories);
-    saveState('@aura_routine_steps', initialRoutineSteps);
-    saveState('@aura_mood_history', initialMoodHistory);
-    saveState('@aura_current_mood', 'Good');
+    setCurrentMood(null);
+    AsyncStorage.multiRemove([
+      '@aura_profile',
+      '@aura_goals',
+      '@aura_tasks',
+      '@aura_alarms',
+      '@aura_memories',
+      '@aura_routine_steps',
+      '@aura_mood_history',
+      '@aura_current_mood',
+    ]).catch((error) => {
+      console.warn('Failed to clear local Aura data.', error);
+    });
   };
 
   return (
@@ -258,6 +287,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sleepData,
         calendarEvents,
         currentMood,
+        isHydrated,
         aiState,
         activeAlarmTriggered,
         themeMode,
@@ -277,10 +307,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateMemory,
         deleteMemory,
         toggleRoutineStep,
+        addRoutineStep,
+        deleteRoutineStep,
         recordMood,
         setAiState,
         triggerAlarmModal: setActiveAlarmTriggered,
-        resetToDemoData,
+        resetUserData,
       }}
     >
       {children}

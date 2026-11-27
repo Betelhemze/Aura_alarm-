@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, SafeAreaView, Switch } from 'react-native';
+import { Alert, View, Text, StyleSheet, TouchableOpacity, TextInput, SafeAreaView, Switch } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Sparkles, ArrowRight, ArrowLeft, Mic, Bell, Calendar, Heart, Check } from 'lucide-react-native';
+import { Sparkles, ArrowRight, ArrowLeft, Shield, Check } from 'lucide-react-native';
 import { useApp } from '../src/context/AppContext';
 import { GlassCard } from '../src/components/GlassCard';
 import { colors } from '../src/theme/colors';
@@ -13,21 +13,20 @@ export default function OnboardingScreen() {
   const [step, setStep] = useState(1);
 
   // Form states
-  const [name, setName] = useState('Betelhem');
-  const [goalText, setGoalText] = useState('Build my UI/UX portfolio');
+  const [name, setName] = useState('');
+  const [goalText, setGoalText] = useState('');
   const [wakeTime, setWakeTime] = useState('07:00');
   const [motivationStyle, setMotivationStyle] = useState<MotivationStyle>('Balanced');
   const [aiVoiceEnabled, setAiVoiceEnabled] = useState(true);
 
-  // Permission toggles
-  const [micPerm, setMicPerm] = useState(true);
-  const [notifPerm, setNotifPerm] = useState(true);
-  const [calPerm, setCalPerm] = useState(true);
-  const [healthPerm, setHealthPerm] = useState(true);
-
   const handleFinish = () => {
+    if (!name.trim()) {
+      Alert.alert('Name required', 'Enter your name to finish setting up Aura.');
+      return;
+    }
+
     updateProfile({
-      name,
+      name: name.trim(),
       wakeUpTime: wakeTime,
       motivationStyle,
       aiVoiceEnabled,
@@ -37,11 +36,11 @@ export default function OnboardingScreen() {
     if (goalText.trim()) {
       addGoal({
         title: goalText,
-        description: 'Set during onboarding',
-        category: 'Career',
-        deadline: 'September 15',
-        priority: 'High',
-        progress: 10,
+        description: '',
+        category: 'Personal',
+        deadline: 'Not set',
+        priority: 'Medium',
+        progress: 0,
         status: 'active',
       });
     }
@@ -73,7 +72,7 @@ export default function OnboardingScreen() {
             </View>
             <Text style={styles.heroTitle}>Meet your new morning companion.</Text>
             <Text style={styles.heroSub}>
-              Aura wakes you gently and starts your day with personalized AI voice briefings, goal tracking, and dynamic routine guidance.
+              Aura helps you plan your day with personal goals, tasks, and morning guidance stored on this device.
             </Text>
           </View>
         )}
@@ -102,7 +101,7 @@ export default function OnboardingScreen() {
               style={[styles.input, { height: 80 }]}
               value={goalText}
               onChangeText={setGoalText}
-              placeholder="e.g. Build my UI/UX portfolio"
+              placeholder="Enter a goal (optional)"
               placeholderTextColor={colors.textMuted}
               multiline
             />
@@ -113,7 +112,7 @@ export default function OnboardingScreen() {
         {step === 4 && (
           <View style={styles.stepContent}>
             <Text style={styles.stepTitle}>What time do you usually wake up?</Text>
-            <Text style={styles.stepSub}>Aura triggers the wake-up voice conversation at your alarm time.</Text>
+            <Text style={styles.stepSub}>Set a preferred wake-up time for your personal morning routine.</Text>
             <TextInput
               style={styles.input}
               value={wakeTime}
@@ -169,35 +168,21 @@ export default function OnboardingScreen() {
           </View>
         )}
 
-        {/* Screen 7: Permission Request Primers */}
+        {/* Screen 7: Local privacy information */}
         {step === 7 && (
           <View style={styles.stepContent}>
-            <Text style={styles.stepTitle}>Device Permissions</Text>
-            <Text style={styles.stepSub}>Aura requests permissions to deliver seamless voice alarm interactions.</Text>
+            <Text style={styles.stepTitle}>Your data stays on this device</Text>
+            <Text style={styles.stepSub}>Aura does not create an account or sync your personal data to a server.</Text>
 
             <GlassCard style={styles.permCard}>
               <View style={styles.rowBetween}>
                 <View style={styles.rowAlign}>
-                  <Mic color={colors.accentCyan} size={18} />
+                  <Shield color={colors.accentCyan} size={18} />
                   <View style={{ flex: 1, marginLeft: 8 }}>
-                    <Text style={styles.permTitle}>Microphone</Text>
-                    <Text style={styles.permDesc}>Required for voice conversation turns.</Text>
+                    <Text style={styles.permTitle}>Private by default</Text>
+                    <Text style={styles.permDesc}>Your profile, goals, and tasks are saved locally. This build does not request microphone or notification access.</Text>
                   </View>
                 </View>
-                <Switch value={micPerm} onValueChange={setMicPerm} trackColor={{ false: '#334155', true: colors.accentCyan }} />
-              </View>
-            </GlassCard>
-
-            <GlassCard style={styles.permCard}>
-              <View style={styles.rowBetween}>
-                <View style={styles.rowAlign}>
-                  <Bell color={colors.accentGold} size={18} />
-                  <View style={{ flex: 1, marginLeft: 8 }}>
-                    <Text style={styles.permTitle}>Notifications</Text>
-                    <Text style={styles.permDesc}>Required to trigger morning alarm alerts.</Text>
-                  </View>
-                </View>
-                <Switch value={notifPerm} onValueChange={setNotifPerm} trackColor={{ false: '#334155', true: colors.accentCyan }} />
               </View>
             </GlassCard>
           </View>

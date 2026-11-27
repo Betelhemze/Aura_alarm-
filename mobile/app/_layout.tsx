@@ -1,12 +1,27 @@
-import React from 'react';
-import { Stack } from 'expo-router';
+import React, { useEffect } from 'react';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AppProvider } from '../src/context/AppContext';
+import { useApp } from '../src/context/AppContext';
 import { colors } from '../src/theme/colors';
 
-export default function RootLayout() {
+function AppNavigator() {
+  const router = useRouter();
+  const segments = useSegments();
+  const { isHydrated, profile } = useApp();
+  const onboardingIsActive = segments[0] === 'onboarding';
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (!profile.isOnboarded && !onboardingIsActive) {
+      router.replace('/onboarding');
+    } else if (profile.isOnboarded && onboardingIsActive) {
+      router.replace('/(tabs)');
+    }
+  }, [isHydrated, onboardingIsActive, profile.isOnboarded, router]);
+
   return (
-    <AppProvider>
+    <>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -34,6 +49,14 @@ export default function RootLayout() {
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
         />
       </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AppProvider>
+      <AppNavigator />
     </AppProvider>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, SafeAreaView, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Settings, User, Bell, Brain, Sliders, Shield, RefreshCw, Trash2, Plus, Volume2, Mic, Sun, Moon } from 'lucide-react-native';
+import { Settings, User, Bell, Brain, Sliders, Shield, Trash2, Plus, Volume2, Mic, Sun, Moon } from 'lucide-react-native';
 import { useApp } from '../../src/context/AppContext';
 import { GlassCard } from '../../src/components/GlassCard';
 import { colors } from '../../src/theme/colors';
@@ -9,9 +9,20 @@ import { MotivationStyle, VoicePersona, SoundscapeType } from '../../src/types';
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { profile, updateProfile, alarms, toggleAlarm, memories, resetToDemoData, themeMode, toggleTheme } = useApp();
+  const { profile, updateProfile, alarms, toggleAlarm, memories, resetUserData, themeMode, toggleTheme } = useApp();
 
   const stylesList: MotivationStyle[] = ['Gentle', 'Balanced', 'Direct', 'Energetic'];
+
+  const confirmReset = () => {
+    Alert.alert(
+      'Clear local data?',
+      'This permanently removes your profile, goals, tasks, and preferences from this device and returns you to onboarding.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Clear data', style: 'destructive', onPress: resetUserData },
+      ]
+    );
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -219,21 +230,25 @@ export default function SettingsScreen() {
               />
             </View>
           ))}
+          {alarms.length === 0 ? (
+            <Text style={styles.subText}>No alarms are configured. Scheduled alarms are not available in this build.</Text>
+          ) : null}
         </GlassCard>
 
-        {/* Demo Mode & Privacy Actions */}
+        {/* Local data and privacy */}
         <GlassCard style={styles.card}>
           <View style={styles.rowAlign}>
             <Shield color={colors.accentPink} size={20} />
-            <Text style={styles.sectionTitle}>Demo & Privacy Controls</Text>
+            <Text style={styles.sectionTitle}>Local Data & Privacy</Text>
           </View>
+          <Text style={styles.subText}>Your profile and activity stay on this device. Aura does not sync data to an account.</Text>
 
           <TouchableOpacity
             style={styles.demoResetBtn}
-            onPress={resetToDemoData}
+            onPress={confirmReset}
           >
-            <RefreshCw color={colors.textPrimary} size={16} />
-            <Text style={styles.demoResetText}>Reload Sample Demo Data</Text>
+            <Trash2 color={colors.textPrimary} size={16} />
+            <Text style={styles.demoResetText}>Clear Local Data</Text>
           </TouchableOpacity>
         </GlassCard>
       </ScrollView>

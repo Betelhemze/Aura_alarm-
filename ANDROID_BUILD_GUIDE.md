@@ -6,7 +6,7 @@
 - The app uses Expo SDK 51 / React Native 0.74. The project keeps its existing app structure and features.
 - Android icon and splash assets are supplied in `mobile/assets/`.
 - EAS profiles are in `mobile/eas.json`. The `preview` profile produces an installable APK; `production` produces an Android App Bundle (AAB).
-- User profile, goals, tasks, alarms, memories, routine progress, and mood history use AsyncStorage.
+- New installs start with empty personal data and onboarding. Profile, goals, tasks, alarms, memories, routine progress, and mood history use AsyncStorage on that device only; there are no accounts or cloud sync.
 - No Gemini key or database credentials are included in the mobile app.
 
 ## Prerequisites
@@ -30,7 +30,9 @@ The value is public app configuration, not a secret. Do not put Gemini, JWT, or 
 
 The backend must be deployed separately with a reachable NestJS service and PostgreSQL instance. Configure `PORT`, `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_NAME`, and `JWT_SECRET` as server-side environment variables. `GEMINI_API_KEY` is optional; the backend AI service has a local fallback when it is omitted. Never commit the backend `.env` file. Use a valid TLS certificate and keep database access private.
 
-The repository currently has no deployed backend URL. The mobile app is therefore buildable in demo/local-fallback mode, but server AI will not be available until a backend is deployed and its HTTPS URL is configured.
+The repository currently has no deployed backend URL. Personal data does not require a backend in this local-only version. AI uses the local fallback until a backend is deployed and its HTTPS URL is configured.
+
+Existing installations keep their already-saved local data when upgraded. To remove the old sample profile on an existing phone, open Settings → **Clear Local Data**; Aura clears its stored state and returns to onboarding.
 
 ## Build an installable APK
 
@@ -72,7 +74,7 @@ The development profile requires the Expo development client dependency. The pro
 | Local data | AsyncStorage; no storage permission is required. |
 | Text-to-speech | `expo-speech` uses Android's installed TTS engine. No microphone permission is required for playback. |
 | Speech recognition | The current recognizer uses the browser Web Speech API only. Native Android speech recognition is not installed/configured; the companion reports this and keeps text input available. No microphone permission is requested. |
-| Notifications and alarms | There is no notification scheduler or alarm receiver in the current app. Alarm settings are persisted UI data and the dashboard's wake-up action is an in-app simulation. No notification, exact-alarm, boot receiver, or full-screen alarm permission is added. |
+| Notifications and alarms | There is no notification scheduler or alarm receiver in the current app. No notification, exact-alarm, boot receiver, or full-screen alarm permission is added. |
 | Background audio / soundscapes | The procedural soundscape uses Web Audio and is web-only. Native Android background playback is not implemented. |
 | Biometrics | No biometric authentication is implemented and no biometric permission is requested. |
 

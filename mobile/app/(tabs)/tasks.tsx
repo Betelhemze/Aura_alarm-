@@ -13,9 +13,9 @@ export default function TasksScreen() {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [dueTime, setDueTime] = useState('11:00 AM');
-  const [priority, setPriority] = useState<'High' | 'Medium' | 'Low'>('High');
-  const [category, setCategory] = useState('Portfolio');
+  const [dueTime, setDueTime] = useState('');
+  const [priority, setPriority] = useState<'High' | 'Medium' | 'Low'>('Medium');
+  const [category, setCategory] = useState('General');
 
   const handleCreateTask = () => {
     if (!title.trim()) return;
@@ -68,7 +68,9 @@ export default function TasksScreen() {
             </TouchableOpacity>
           </View>
           <Text style={styles.aiAdviceSub}>
-            "Your highest priority task today is finishing the homepage design. Let's tackle that first."
+            {tasks.find(task => !task.completed)?.title
+              ? `Your next task is ${tasks.find(task => !task.completed)?.title}. Ask Aura to help you plan it.`
+              : 'Add a task and ask Aura to help you choose a manageable next step.'}
           </Text>
         </GlassCard>
 
@@ -112,6 +114,11 @@ export default function TasksScreen() {
             </View>
           </GlassCard>
         ))}
+        {tasks.length === 0 ? (
+          <GlassCard style={styles.taskCard}>
+            <Text style={styles.taskDesc}>No tasks yet. Add a task to start planning your day.</Text>
+          </GlassCard>
+        ) : null}
 
         {/* Modal for Creating Task */}
         <Modal visible={modalVisible} transparent animationType="slide">
@@ -122,7 +129,7 @@ export default function TasksScreen() {
               <Text style={styles.inputLabel}>Task Title</Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g. Finish homepage design"
+                placeholder="Enter a task title"
                 placeholderTextColor={colors.textMuted}
                 value={title}
                 onChangeText={setTitle}
@@ -131,7 +138,7 @@ export default function TasksScreen() {
               <Text style={styles.inputLabel}>Due Time</Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g. 11:00 AM"
+                placeholder="Enter a due time (optional)"
                 placeholderTextColor={colors.textMuted}
                 value={dueTime}
                 onChangeText={setDueTime}

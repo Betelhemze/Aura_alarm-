@@ -17,7 +17,7 @@ export class Memory {
   memoryKey: string; // e.g. "Target Goal"
 
   @Column()
-  memoryValue: string; // e.g. "Wants to finish UI/UX portfolio before September"
+  memoryValue: string;
 
   @Column({ default: 'Goal' }) // Goal, Preference, Habit, Context
   category: string;

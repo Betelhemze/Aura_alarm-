@@ -13,7 +13,7 @@ export class Profile {
   @JoinColumn({ name: 'userId' })
   user: User;
 
-  @Column({ default: 'Betelhem' })
+  @Column()
   name: string;
 
   @Column({ default: '07:00' })
@@ -25,7 +25,7 @@ export class Profile {
   @Column({ default: 'female' }) // female, male, serene
   voicePersona: string;
 
-  @Column({ default: 'rain' }) // rain, waves, forest, none
+  @Column({ default: 'none' }) // rain, waves, forest, none
   soundscape: string;
 
   @Column({ default: 'dark' }) // dark, light
@@ -37,7 +37,7 @@ export class Profile {
   @Column({ default: true })
   morningConversationEnabled: boolean;
 
-  @Column({ default: 8 })
+  @Column({ default: 0 })
   streakDays: number;
 
   @Column({ type: 'date', nullable: true })
